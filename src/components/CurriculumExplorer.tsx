@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, CheckCircle2, BookOpen, HelpCircle } from 'lucide-react';
+import tymmCurriculumBannerImg from '../assets/images/tymm_curriculum_banner_1796807856063.jpg';
 import { BILGEBT_CURRICULUM } from '../data/bilgebtCurriculum';
 import { BilgeBtLessonTopic, GradeLevel } from '../types';
 
@@ -93,7 +94,7 @@ export const CurriculumExplorer: React.FC<CurriculumExplorerProps> = ({
 
         <div className="lg:col-span-5 min-h-[210px] bg-slate-50">
           <img
-            src="/src/assets/images/tymm_curriculum_banner_1796807856063.jpg"
+            src={tymmCurriculumBannerImg}
             alt="BilgeBT donanım, açık kaynak işletim sistemi, algoritma ve siber güvenlik illüstrasyonu"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover"

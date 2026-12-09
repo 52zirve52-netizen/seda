@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
 import { Lock, User, KeyRound, ArrowRight, BookOpen } from 'lucide-react';
+import classroomHeroImg from '../assets/images/bilgebt_classroom_hero_1796807856091.jpg';
+import {
+  fetchParentPortal,
+  loginTeacher,
+  setupTeacherAccount,
+} from '../utils/apiClient';
 
 interface LoginViewProps {
   defaultUsername: string;
@@ -40,32 +46,14 @@ export const LoginView: React.FC<LoginViewProps> = ({
           setLoading(false);
           return;
         }
-        const res = await fetch('/api/auth/setup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: username.trim(), password }),
-        });
-        const data = (await res.json()) as { token?: string; username?: string; error?: string };
-        if (!res.ok || !data.token) {
-          setError(data.error || 'Kurulum tamamlanamadı.');
-          return;
-        }
-        onTeacherAuthSuccess(data.token, data.username || username);
+        const data = await setupTeacherAccount(username, password);
+        onTeacherAuthSuccess(data.token, data.username);
       } else {
-        const res = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: username.trim(), password }),
-        });
-        const data = (await res.json()) as { token?: string; username?: string; error?: string };
-        if (!res.ok || !data.token) {
-          setError(data.error || 'Kullanıcı adı veya şifre hatalı.');
-          return;
-        }
-        onTeacherAuthSuccess(data.token, data.username || username);
+        const data = await loginTeacher(username, password);
+        onTeacherAuthSuccess(data.token, data.username);
       }
-    } catch {
-      setError('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
     } finally {
       setLoading(false);
     }
@@ -80,19 +68,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
     }
     setLoading(true);
     try {
-      const res = await fetch('/api/parent/access', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ accessCode: parentCode.trim() }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(data.error || 'Erişim kodu doğrulanamadı.');
-        return;
-      }
+      await fetchParentPortal(parentCode.trim());
       onParentLoginSuccess(parentCode.trim().toUpperCase());
-    } catch {
-      setError('Veli portalına bağlanılamadı.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Veli portalına bağlanılamadı.');
     } finally {
       setLoading(false);
     }
@@ -146,7 +125,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
 
           <div className="relative flex-1 min-h-[280px] bg-slate-100">
             <img
-              src="/src/assets/images/bilgebt_classroom_hero_1796807856091.jpg"
+              src={classroomHeroImg}
               alt="Bilişim Teknolojileri sınıfında bilgisayar ve robotik kodlama çalışması"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover"

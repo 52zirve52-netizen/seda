@@ -17,6 +17,15 @@ import {
   StudentFeedback,
 } from './types';
 import { downloadStandaloneAppHtml } from './utils/htmlExporter';
+import {
+  addStudent,
+  createClass,
+  fetchClassroomState,
+  getAuthStatus,
+  publishNotifications,
+  removeStudent,
+  upsertSession,
+} from './utils/apiClient';
 
 function getTodayDateString(): string {
   return new Date().toISOString().slice(0, 10);
@@ -49,16 +58,10 @@ export default function App() {
     let active = true;
     async function fetchStatus() {
       try {
-        const res = await fetch('/api/auth/status');
-        if (res.ok) {
-          const data = (await res.json()) as {
-            defaultUsername?: string;
-            needsSetup?: boolean;
-          };
-          if (active) {
-            if (data.defaultUsername) setDefaultUsername(data.defaultUsername);
-            setNeedsSetup(Boolean(data.needsSetup));
-          }
+        const data = await getAuthStatus();
+        if (active) {
+          setDefaultUsername(data.defaultUsername);
+          setNeedsSetup(data.needsSetup);
         }
       } finally {
         if (active) setAuthStatusLoading(false);
@@ -73,21 +76,16 @@ export default function App() {
   const loadTeacherState = useCallback(async (token: string) => {
     setLoadingState(true);
     try {
-      const res = await fetch('/api/state', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.status === 401) {
-        setTeacherToken(null);
-        return;
+      const data = await fetchClassroomState(token);
+      setAppState(data);
+      if (data.classes.length > 0) {
+        setActiveClassId((prev) =>
+          data.classes.some((c) => c.id === prev) ? prev : data.classes[0].id
+        );
       }
-      if (res.ok) {
-        const data = (await res.json()) as ClassroomAppState;
-        setAppState(data);
-        if (data.classes.length > 0) {
-          setActiveClassId((prev) =>
-            data.classes.some((c) => c.id === prev) ? prev : data.classes[0].id
-          );
-        }
+    } catch (err) {
+      if (err instanceof Error && err.message === 'UNAUTHORIZED') {
+        setTeacherToken(null);
       }
     } finally {
       setLoadingState(false);
@@ -153,14 +151,7 @@ export default function App() {
       return { ...prev, sessions: nextSessions };
     });
 
-    await fetch('/api/sessions/upsert', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${teacherToken}`,
-      },
-      body: JSON.stringify({ session: nextSession }),
-    });
+    await upsertSession(teacherToken, nextSession);
   }
 
   function handleUpdateAttendance(studentId: string, status: AttendanceStatus, note?: string) {
@@ -231,36 +222,15 @@ export default function App() {
 
   async function handlePublishNotifications(items: Partial<ParentNotification>[]) {
     if (!teacherToken) return;
-    const res = await fetch('/api/notifications/publish', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${teacherToken}`,
-      },
-      body: JSON.stringify({ notifications: items }),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { notifications: ParentNotification[] };
-      setAppState((prev) => (prev ? { ...prev, notifications: data.notifications } : prev));
-    }
+    const notifications = await publishNotifications(teacherToken, items);
+    setAppState((prev) => (prev ? { ...prev, notifications } : prev));
   }
 
   async function handleCreateClass(name: string, grade: GradeLevel) {
     if (!teacherToken) return;
-    const res = await fetch('/api/classes', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${teacherToken}`,
-      },
-      body: JSON.stringify({ name, grade }),
-    });
-    const data = (await res.json()) as { classroom?: { id: string }; classes?: ClassroomAppState['classes']; error?: string };
-    if (!res.ok) throw new Error(data.error || 'Sınıf oluşturulamadı.');
-    if (data.classes) {
-      setAppState((prev) => (prev ? { ...prev, classes: data.classes! } : prev));
-      if (data.classroom) setActiveClassId(data.classroom.id);
-    }
+    const data = await createClass(teacherToken, name, grade);
+    setAppState((prev) => (prev ? { ...prev, classes: data.classes } : prev));
+    setActiveClassId(data.classroom.id);
   }
 
   async function handleAddStudent(
@@ -274,34 +244,14 @@ export default function App() {
     }
   ) {
     if (!teacherToken) return;
-    const res = await fetch(`/api/classes/${encodeURIComponent(classId)}/students`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${teacherToken}`,
-      },
-      body: JSON.stringify(payload),
-    });
-    const data = (await res.json()) as { classes?: ClassroomAppState['classes']; error?: string };
-    if (!res.ok) throw new Error(data.error || 'Öğrenci eklenemedi.');
-    if (data.classes) {
-      setAppState((prev) => (prev ? { ...prev, classes: data.classes! } : prev));
-    }
+    const classes = await addStudent(teacherToken, classId, payload);
+    setAppState((prev) => (prev ? { ...prev, classes } : prev));
   }
 
   async function handleRemoveStudent(classId: string, studentId: string) {
     if (!teacherToken) return;
-    const res = await fetch(
-      `/api/classes/${encodeURIComponent(classId)}/students/${encodeURIComponent(studentId)}`,
-      {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${teacherToken}` },
-      }
-    );
-    if (res.ok) {
-      const data = (await res.json()) as { classes: ClassroomAppState['classes'] };
-      setAppState((prev) => (prev ? { ...prev, classes: data.classes } : prev));
-    }
+    const classes = await removeStudent(teacherToken, classId, studentId);
+    setAppState((prev) => (prev ? { ...prev, classes } : prev));
   }
 
   if (parentAccessCode) {

@@ -7,6 +7,7 @@ import {
   formatAttendanceLabel,
   formatSelfCheckLabel,
 } from '../utils/htmlExporter';
+import { fetchParentPortal, submitParentResponse } from '../utils/apiClient';
 
 interface ParentPortalViewProps {
   accessCode: string;
@@ -34,16 +35,7 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
       setLoading(true);
       setError('');
       try {
-        const res = await fetch('/api/parent/access', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accessCode }),
-        });
-        const data = (await res.json()) as ParentPortalPayload & { error?: string };
-        if (!res.ok) {
-          if (active) setError(data.error || 'Veli raporu yüklenemedi.');
-          return;
-        }
+        const data = await fetchParentPortal(accessCode);
         if (active) {
           setPayload(data);
           const notes: Record<string, string> = {};
@@ -58,8 +50,8 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
           setDraftAck(acks);
           setDraftHomeDone(homes);
         }
-      } catch {
-        if (active) setError('Sunucuya bağlanılamadı.');
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : 'Veli raporu yüklenemedi.');
       } finally {
         if (active) setLoading(false);
       }
@@ -74,37 +66,31 @@ export const ParentPortalView: React.FC<ParentPortalViewProps> = ({
     setSavingId(notificationId);
     setSavedNoticeId(null);
     try {
-      const res = await fetch('/api/parent/respond', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          accessCode,
-          notificationId,
-          acknowledgedByParent: draftAck[notificationId] ?? true,
-          homeTaskCompleted: draftHomeDone[notificationId] ?? false,
-          parentNote: draftNotes[notificationId] || '',
-        }),
+      await submitParentResponse({
+        accessCode,
+        notificationId,
+        acknowledgedByParent: draftAck[notificationId] ?? true,
+        homeTaskCompleted: draftHomeDone[notificationId] ?? false,
+        parentNote: draftNotes[notificationId] || '',
       });
-      if (res.ok) {
-        setSavedNoticeId(notificationId);
-        setPayload((prev) =>
-          prev
-            ? {
-                ...prev,
-                notifications: prev.notifications.map((n) =>
-                  n.id === notificationId
-                    ? {
-                        ...n,
-                        acknowledgedByParent: draftAck[notificationId] ?? true,
-                        homeTaskCompleted: draftHomeDone[notificationId] ?? false,
-                        parentNote: draftNotes[notificationId] || '',
-                      }
-                    : n
-                ),
-              }
-            : prev
-        );
-      }
+      setSavedNoticeId(notificationId);
+      setPayload((prev) =>
+        prev
+          ? {
+              ...prev,
+              notifications: prev.notifications.map((n) =>
+                n.id === notificationId
+                  ? {
+                      ...n,
+                      acknowledgedByParent: draftAck[notificationId] ?? true,
+                      homeTaskCompleted: draftHomeDone[notificationId] ?? false,
+                      parentNote: draftNotes[notificationId] || '',
+                    }
+                  : n
+              ),
+            }
+          : prev
+      );
     } finally {
       setSavingId(null);
     }
