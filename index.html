@@ -14,21 +14,41 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
   </head>
   <body class="bg-slate-50 text-slate-900 antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;color:#475569;font-size:14px;">
+        BilgeTYMM yükleniyor...
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
       window.setTimeout(function () {
         if (window.__bilgeBooted) return;
-        var root = document.getElementById('root');
-        if (root && root.childElementCount > 0) return;
         var scripts = document.getElementsByTagName('script');
+        var hasUnbuiltEntry = false;
         for (var i = 0; i < scripts.length; i++) {
           if (scripts[i].getAttribute('src') === '/src/main.tsx') {
-            window.location.replace('./docs/index.html' + window.location.search);
-            return;
+            hasUnbuiltEntry = true;
+            break;
           }
         }
-      }, 1200);
+        if (!hasUnbuiltEntry) return;
+        var baseDir = window.location.pathname.endsWith('/')
+          ? window.location.pathname
+          : window.location.pathname.replace(/\/[^/]*$/, '/');
+        var targetUrl = baseDir + 'docs/index.html' + window.location.search;
+        fetch(targetUrl, { method: 'HEAD' })
+          .then(function (res) {
+            if (res.ok) {
+              window.location.replace(targetUrl);
+            } else {
+              var root = document.getElementById('root');
+              if (root) {
+                root.innerHTML = '<div style="max-width:520px;margin:64px auto;padding:24px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-family:system-ui,sans-serif;color:#0f172a;"><h2 style="margin:0 0 8px;font-size:18px;">GitHub Pages Yayınlama Ayarı Gerekli</h2><p style="margin:0;font-size:14px;line-height:1.6;color:#475569;">Deponuzda <strong>Settings &rarr; Pages &rarr; Source</strong> ayarını <strong>GitHub Actions</strong> (veya <strong>Branch: main &rarr; /docs</strong>) olarak seçtiğinizde BilgeTYMM otomatik olarak açılır.</p></div>';
+              }
+            }
+          })
+          .catch(function () {});
+      }, 900);
     </script>
   </body>
 </html>
