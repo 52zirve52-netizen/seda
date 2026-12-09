@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "BilgeTYMM — Sınıf, Yoklama ve Veli Katılım Platformu",
+  "description": "TYMM uyumlu, BilgeBT içerikleriyle entegre ders yoklaması, ders sonu öğrenci geri bildirimi ve veli bilgilendirme uygulaması.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
