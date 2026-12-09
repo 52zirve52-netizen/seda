@@ -1,7 +1,7 @@
 import { ClassroomAppState } from '../types';
 
 export const INITIAL_CLASSROOM_STATE: ClassroomAppState = {
-  teacherName: 'Seda Öğretmen',
+  teacherName: 'Seda Dereköy',
   schoolName: 'Ordu Bilge Ortaokulu · Bilişim Teknolojileri',
   classes: [
     {

@@ -34,7 +34,7 @@ export default defineConfig(() => {
           const docsDir = path.resolve(__dirname, 'docs');
           fs.rmSync(docsDir, {recursive: true, force: true});
           fs.mkdirSync(docsDir, {recursive: true});
-          for (const entry of ['index.html', '404.html', '.nojekyll', 'assets']) {
+          for (const entry of ['index.html', '404.html', '.nojekyll', 'robots.txt', 'assets']) {
             const fromPath = path.join(distDir, entry);
             const toPath = path.join(docsDir, entry);
             if (fs.existsSync(fromPath)) {

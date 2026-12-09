@@ -113,13 +113,13 @@ export const LoginView: React.FC<LoginViewProps> = ({
         <section className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white overflow-hidden">
           <div className="p-8 pb-6">
             <p className="text-xs font-medium text-blue-700">
-              Türkiye Yüzyılı Maarif Modeli · bilgebt.com İçerik Entegrasyonu
+              Seda Dereköy · Bilişim Teknolojileri Öğretmeni · Türkiye Yüzyılı Maarif Modeli
             </p>
             <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl [text-wrap:balance]">
               Ders yoklaması, ders sonu geri bildirimi ve veli katılımı tek çalışma alanında.
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-600">
-              5. ve 6. sınıf Bilişim Teknolojileri ve Yazılım derslerinde BilgeBT temalarını işleyin, her dersin sonunda her öğrenci için TYMM dereceli gözlem ölçeğiyle geri bildirim kaydedin ve velileri ev etkinlikleriyle sürece dahil edin.
+              Seda Dereköy tarafından hazırlanan 5. ve 6. sınıf Bilişim Teknolojileri ve Yazılım dersi çalışma alanında BilgeBT temalarını işleyin, her dersin sonunda öğrenci geri bildirimlerini kaydedin ve velileri ev etkinlikleriyle sürece dahil edin.
             </p>
           </div>
 
