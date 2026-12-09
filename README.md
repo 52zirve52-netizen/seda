@@ -2,13 +2,10 @@
 
 Türkiye Yüzyılı Maarif Modeli (TYMM) Bilişim Teknolojileri ve Yazılım dersi (5. ve 6. sınıf) için **bilgebt.com** içerik havuzuyla uyumlu yoklama, ders sonu geri bildirim ve veli bilgilendirme uygulaması.
 
-## GitHub Pages'te Sorunsuz Yayınlama (Beyaz Ekran Çözümü)
+## GitHub Pages'te Sorunsuz Yayınlama
 
-Bu proje hem Node/Express sunucu modunda hem de **GitHub Pages** üzerinde tamamen statik web sitesi olarak çalışacak şekilde yapılandırılmıştır (`base: './'` ve tarayıcı içi güvenli depolama desteği).
+Bu proje GitHub Pages'teki **tüm** yayınlama yöntemleriyle doğrudan çalışacak şekilde hazırlanmıştır:
 
-1. Tüm proje dosyalarını GitHub deponuzun (`main` dalı) kök dizinine yükleyin.
-2. GitHub deponuzda **Settings → Pages** bölümünü açın.
-3. **Build and deployment → Source** seçeneğini **GitHub Actions** olarak seçin.
-4. Dahili `.github/workflows/deploy.yml` iş akışı `npm run build` komutunu çalıştırıp `dist/` klasörünü otomatik olarak yayınlayacaktır.
-
-> Not: GitHub Pages'te **Branch (main / root)** seçildiğinde tarayıcı derlenmemiş `.tsx` dosyalarını doğrudan çalıştıramadığı için beyaz ekran hatası oluşur. **Source: GitHub Actions** seçildiğinde site sorunsuz açılır.
+- **Yöntem 1 (GitHub Actions — Önerilen):** GitHub deponuzda **Settings → Pages → Source** ayarını **GitHub Actions** seçin. Dahili iş akışı projeyi derleyip yayınlar.
+- **Yöntem 2 (Branch / `/docs` veya `/(root)`):** Depoda hazır derlenmiş `docs/` klasörü bulunur. **Deploy from a branch** seçip `main` dalından `/docs` (veya `/(root)`) seçtiğinizde de site beyaz ekran vermeden doğrudan açılır.
+- **Yöntem 3 (Tek Dosya HTML):** Uygulama içindeki **Tek Dosya HTML İndir (.html)** düğmesiyle internet gerektirmeyen tek sayfalık sürümü indirebilirsiniz.

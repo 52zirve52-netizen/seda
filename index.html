@@ -16,6 +16,20 @@
   <body class="bg-slate-50 text-slate-900 antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      window.setTimeout(function () {
+        if (window.__bilgeBooted) return;
+        var root = document.getElementById('root');
+        if (root && root.childElementCount > 0) return;
+        var scripts = document.getElementsByTagName('script');
+        for (var i = 0; i < scripts.length; i++) {
+          if (scripts[i].getAttribute('src') === '/src/main.tsx') {
+            window.location.replace('./docs/index.html' + window.location.search);
+            return;
+          }
+        }
+      }, 1200);
+    </script>
   </body>
 </html>
 

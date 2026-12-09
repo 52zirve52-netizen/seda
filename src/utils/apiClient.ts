@@ -24,43 +24,64 @@ interface StaticAuthRecord {
   hash: string;
 }
 
+let memoryStaticState: ClassroomAppState | null = null;
+let memoryStaticAuth: StaticAuthRecord | null = null;
+
+function cloneInitialState(): ClassroomAppState {
+  return JSON.parse(JSON.stringify(INITIAL_CLASSROOM_STATE)) as ClassroomAppState;
+}
+
 function loadStaticState(): ClassroomAppState {
+  if (memoryStaticState) return memoryStaticState;
   try {
     const raw = localStorage.getItem(STATIC_STATE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as ClassroomAppState;
       if (parsed && Array.isArray(parsed.classes)) {
+        memoryStaticState = parsed;
         return parsed;
       }
     }
   } catch {
     // Fallback to initial data
   }
-  const initial = structuredClone(INITIAL_CLASSROOM_STATE);
+  const initial = cloneInitialState();
   saveStaticState(initial);
   return initial;
 }
 
 function saveStaticState(state: ClassroomAppState): void {
+  memoryStaticState = state;
   try {
     localStorage.setItem(STATIC_STATE_KEY, JSON.stringify(state));
   } catch {
-    // Ignore storage quota errors
+    // Ignore storage quota or private mode errors
   }
 }
 
 function loadStaticAuth(): StaticAuthRecord | null {
+  if (memoryStaticAuth) return memoryStaticAuth;
   try {
     const raw = localStorage.getItem(STATIC_AUTH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StaticAuthRecord;
     if (parsed && parsed.username && parsed.salt && parsed.hash) {
+      memoryStaticAuth = parsed;
       return parsed;
     }
   } catch {
     // ignore
   }
   return null;
+}
+
+function saveStaticAuth(record: StaticAuthRecord): void {
+  memoryStaticAuth = record;
+  try {
+    localStorage.setItem(STATIC_AUTH_KEY, JSON.stringify(record));
+  } catch {
+    // ignore
+  }
 }
 
 async function sha256WithSalt(salt: string, username: string, password: string): Promise<string> {
@@ -72,7 +93,6 @@ async function sha256WithSalt(salt: string, username: string, password: string):
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   }
-  // Fallback FNV-1a mix only if Web Crypto is unavailable in non-HTTPS local preview
   let h1 = 0x811c9dc5;
   for (let i = 0; i < input.length; i += 1) {
     h1 ^= input.charCodeAt(i);
@@ -109,8 +129,13 @@ export async function getAuthStatus(): Promise<{
   needsSetup: boolean;
   mode: RuntimeMode;
 }> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? window.setTimeout(() => controller.abort(), 2500) : null;
+
   try {
-    const res = await fetch('./api/auth/status');
+    const res = await fetch('./api/auth/status', {
+      signal: controller?.signal,
+    });
     const data = await safeJsonResponse<{
       defaultUsername?: string;
       needsSetup?: boolean;
@@ -126,6 +151,8 @@ export async function getAuthStatus(): Promise<{
     }
   } catch {
     // Static hosting (GitHub Pages) has no /api server
+  } finally {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
   }
 
   detectedMode = 'static';
@@ -171,7 +198,7 @@ export async function setupTeacherAccount(
 
   const salt = generateSalt();
   const hash = await sha256WithSalt(salt, trimmedUser, password);
-  localStorage.setItem(STATIC_AUTH_KEY, JSON.stringify({ username: trimmedUser, salt, hash }));
+  saveStaticAuth({ username: trimmedUser, salt, hash });
   return { token: `static-${generateSalt()}`, username: trimmedUser };
 }
 

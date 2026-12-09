@@ -26,6 +26,21 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          const distIndex = path.join(distDir, 'index.html');
+          const dist404 = path.join(distDir, '404.html');
+          if (fs.existsSync(distIndex)) {
+            fs.copyFileSync(distIndex, dist404);
+          }
+          const docsDir = path.resolve(__dirname, 'docs');
+          fs.rmSync(docsDir, {recursive: true, force: true});
+          fs.mkdirSync(docsDir, {recursive: true});
+          for (const entry of ['index.html', '404.html', '.nojekyll', 'assets']) {
+            const fromPath = path.join(distDir, entry);
+            const toPath = path.join(docsDir, entry);
+            if (fs.existsSync(fromPath)) {
+              fs.cpSync(fromPath, toPath, {recursive: true, force: true});
+            }
+          }
         },
       },
     ],
